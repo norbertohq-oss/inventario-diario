@@ -1,6 +1,6 @@
 import type { StoreState } from '../types/domain'
 
-const key = 'la-trampa-inventory-v1'
+const key = 'la-trampa-inventory-v2'
 
 export function readStore(): StoreState | null {
   const raw = localStorage.getItem(key)

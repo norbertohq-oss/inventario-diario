@@ -1,11 +1,22 @@
+import { useMemo, useState } from 'react'
 import { ArrowUp } from 'lucide-react'
 import type { BarStore } from '../hooks/useBarStore'
 import { stockStatus } from '../services/calculations'
 import { EmptyState, NumberInput, Panel, SectionTitle } from './ui'
 
 export function InventoryCapture({ store, mode }: { store: BarStore; mode: 'initial' | 'final' }) {
+  const [query, setQuery] = useState('')
   const shift = store.activeShift
   const title = mode === 'initial' ? 'Inventario inicial' : 'Inventario final'
+  const filteredProducts = useMemo(() => {
+    const text = query.trim().toLowerCase()
+    return store.products.filter((product) => {
+      if (!product.activo) return false
+      if (!text) return true
+
+      return `${product.codigo} ${product.nombre} ${product.categoria} ${product.subcategoria}`.toLowerCase().includes(text)
+    })
+  }, [query, store.products])
 
   if (!shift || shift.estado !== 'abierto') {
     return <EmptyState>Abre el dia desde Inicio para capturar inventario.</EmptyState>
@@ -15,7 +26,7 @@ export function InventoryCapture({ store, mode }: { store: BarStore; mode: 'init
     return <EmptyState>Primero cierra el inventario inicial para capturar el inventario final.</EmptyState>
   }
 
-  const categories = Array.from(new Set(store.products.filter((product) => product.activo).map((product) => product.subcategoria)))
+  const categories = Array.from(new Set(filteredProducts.map((product) => product.subcategoria)))
   const counts = mode === 'initial' ? shift.initialCounts : shift.finalCounts
   const initialLocked = mode === 'initial' && Boolean(shift.initialClosedAt)
 
@@ -28,15 +39,33 @@ export function InventoryCapture({ store, mode }: { store: BarStore; mode: 'init
         </div>
       )}
 
+      <Panel className="sticky top-[82px] z-10 mb-4">
+        <label className="grid gap-1 font-bold">
+          Buscar producto
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Escribe codigo, nombre o categoria"
+            className="brand-focus h-12 rounded border border-[var(--brand-line)] px-3 font-semibold"
+          />
+        </label>
+        {query && (
+          <p className="mt-2 text-sm font-bold text-[var(--brand-muted)]">
+            {filteredProducts.length} producto{filteredProducts.length === 1 ? '' : 's'} encontrado{filteredProducts.length === 1 ? '' : 's'}
+          </p>
+        )}
+      </Panel>
+
       <div className="grid gap-3">
         {categories.map((category) => {
-          const products = store.products.filter((product) => product.activo && product.subcategoria === category)
+          const products = filteredProducts.filter((product) => product.subcategoria === category)
           return (
             <Panel key={category}>
               <h3 className="mb-3 text-xl font-black">{category}</h3>
               <div className="grid gap-2">
                 {products.map((product) => {
-                  const value = counts[product.id] ?? product.existencia_actual
+                  const value = counts[product.id] ?? (mode === 'final' ? shift.initialCounts[product.id] : undefined) ?? product.existencia_actual
                   const status = stockStatus(product, value)
                   const canCountShots = product.unidad_medida === 'botella' && Boolean(product.tragos_por_botella)
 
@@ -72,6 +101,7 @@ export function InventoryCapture({ store, mode }: { store: BarStore; mode: 'init
             </Panel>
           )
         })}
+        {filteredProducts.length === 0 && <EmptyState>No encontramos productos con esa busqueda.</EmptyState>}
       </div>
 
       {mode === 'initial' && !shift.initialClosedAt && (

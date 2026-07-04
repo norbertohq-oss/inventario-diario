@@ -185,7 +185,13 @@ export function useBarStore() {
     setState((current) => ({
       ...current,
       shifts: current.shifts.map((shift) =>
-        shift.estado === 'abierto' && !shift.initialClosedAt ? { ...shift, initialClosedAt: new Date().toISOString() } : shift,
+        shift.estado === 'abierto' && !shift.initialClosedAt
+          ? {
+              ...shift,
+              finalCounts: { ...shift.initialCounts, ...shift.finalCounts },
+              initialClosedAt: new Date().toISOString(),
+            }
+          : shift,
       ),
     }))
     setView(session?.user.rol === 'bartender' ? 'final' : 'sales')
