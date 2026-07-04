@@ -1,0 +1,60 @@
+@import "tailwindcss";
+
+:root {
+  --brand-blue: #078fc3;
+  --brand-blue-dark: #006f9e;
+  --brand-green: #00ad49;
+  --brand-green-dark: #008f3d;
+  --brand-ink: #090402;
+  --brand-muted: #5f7179;
+  --brand-bg: #eef8fb;
+  --brand-surface: #ffffff;
+  --brand-surface-soft: #f5fbfd;
+  --brand-line: #c9e3ec;
+  --brand-danger: #b4232d;
+  --brand-warning: #d99a16;
+  --brand-success: #078f49;
+
+  color: var(--brand-ink);
+  background: var(--brand-bg);
+  font-family:
+    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  background:
+    linear-gradient(180deg, #e8f7fc 0%, #f6fbfd 42%, #eef8fb 100%);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  touch-action: manipulation;
+}
+
+::selection {
+  color: white;
+  background: var(--brand-blue);
+}
+
+.brand-focus:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--brand-green) 65%, white);
+  outline-offset: 2px;
+}
