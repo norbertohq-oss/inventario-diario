@@ -72,29 +72,35 @@ export type AuditEvent = {
 }
 
 export type TipArea = 'cocina' | 'caja' | 'areas_publicas' | 'meseros_capitanes'
-export type TipPosition = 'cocina' | 'caja' | 'areas_publicas' | 'mesero' | 'capitan'
+export type TipShift = 'Matutino' | 'Vespertino'
 
 export type TipConfig = Record<TipArea, number>
 
 export type TipParticipant = {
   id: string
   nombre: string
-  puesto: TipPosition
+  area: TipArea
   horas: number
-  factor: number
 }
 
 export type TipAllocation = TipParticipant & {
-  area: TipArea
-  unidades: number
   montoPesos: number
   montoDolares: number
+}
+
+export type TipStaffMember = {
+  id: string
+  nombre: string
+  area: TipArea
+  activo: boolean
+  createdAt: string
+  updatedAt: string
 }
 
 export type TipPool = {
   id: string
   fecha: string
-  turno: string
+  turno: TipShift
   totalPesos: number
   totalDolares: number
   config: TipConfig
@@ -127,5 +133,6 @@ export type StoreState = {
   sales: SaleEntry[]
   audit: AuditEvent[]
   tipConfig: TipConfig
+  tipStaff: TipStaffMember[]
   tipPools: TipPool[]
 }

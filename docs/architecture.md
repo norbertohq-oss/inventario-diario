@@ -27,7 +27,8 @@ La app actual usa `localStorage` para poder probarse sin credenciales. La capa `
 - `inventory_adjustments`: ajustes autorizados por gerente para Fase 2.
 - `monthly_closures` (Fase Supabase): registro de meses exportados/cerrados por gerente.
 - `tip_distribution_settings`: porcentajes vigentes por area; solo el gerente puede modificarlos y siempre deben sumar 100%.
-- `tip_pools` y `tip_pool_participants`: prorrateos por turno en MXN y USD, sin conversion forzada, con fotografia de porcentajes, horas, factor, unidades y montos individuales.
+- `tip_staff_members`: catalogo permanente del personal que participa en propinas, separado de los usuarios con acceso y PIN.
+- `tip_pools` y `tip_pool_participants`: prorrateos matutinos o vespertinos en MXN y USD, sin conversion forzada, con fotografia de porcentajes, horas y montos individuales.
 
 ## Relaciones
 
@@ -74,7 +75,7 @@ Politicas propuestas:
 - `HistoryView`: consulta dias pasados, exporta Excel diario/mensual y permite cierre mensual al gerente.
 - `ProductsView`: busqueda e importacion Excel.
 - `StaffManager`: alta/activacion de usuarios por gerente.
-- `TipsView`: configuracion administrativa, guia operativa, prorrateo por turno mediante horas x factor e impresion nativa compatible con impresoras configuradas en la tablet.
+- `TipsView`: catalogo permanente, seleccion del personal presente, prorrateo por horas e impresion nativa compatible con impresoras configuradas en la tablet.
 
 ## Hooks
 

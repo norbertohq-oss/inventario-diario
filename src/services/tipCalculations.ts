@@ -1,23 +1,10 @@
-import type { TipAllocation, TipArea, TipConfig, TipParticipant, TipPosition } from '../types/domain'
+import type { TipAllocation, TipArea, TipConfig, TipParticipant } from '../types/domain'
 
 export const tipAreaLabels: Record<TipArea, string> = {
   cocina: 'Cocina',
   caja: 'Caja',
   areas_publicas: 'Areas publicas',
   meseros_capitanes: 'Meseros y capitanes',
-}
-
-export const tipPositionLabels: Record<TipPosition, string> = {
-  cocina: 'Cocina',
-  caja: 'Caja',
-  areas_publicas: 'Areas publicas',
-  mesero: 'Mesero',
-  capitan: 'Capitan',
-}
-
-export function areaForPosition(position: TipPosition): TipArea {
-  if (position === 'mesero' || position === 'capitan') return 'meseros_capitanes'
-  return position
 }
 
 export function percentageTotal(config: TipConfig) {
@@ -30,8 +17,6 @@ export function calculateTipAllocations(totalPesos: number, totalDolares: number
 
   return participants.map((person, index) => ({
     ...person,
-    area: areaForPosition(person.puesto),
-    unidades: person.horas * person.factor,
     montoPesos: pesosByParticipant[index],
     montoDolares: dollarsByParticipant[index],
   }))
@@ -45,17 +30,16 @@ function calculateCurrency(total: number, config: TipConfig, participants: TipPa
 
   const amounts = new Map<string, number>()
   areas.forEach((area, areaIndex) => {
-    const members = participants.map((person, index) => ({ person, index })).filter(({ person }) => areaForPosition(person.puesto) === area)
-    const units = members.map(({ person }) => person.horas * person.factor)
-    const unitTotal = units.reduce((sum, value) => sum + value, 0)
-    if (unitTotal <= 0) return
+    const members = participants.filter((person) => person.area === area)
+    const totalHours = members.reduce((sum, person) => sum + person.horas, 0)
+    if (totalHours <= 0) return
 
     const memberCents = allocateCents(
       areaCents[areaIndex],
-      units.map((value) => (areaCents[areaIndex] * value) / unitTotal),
+      members.map((person) => (areaCents[areaIndex] * person.horas) / totalHours),
     )
 
-    members.forEach(({ person }, index) => amounts.set(person.id, memberCents[index] / 100))
+    members.forEach((person, index) => amounts.set(person.id, memberCents[index] / 100))
   })
   return participants.map((person) => amounts.get(person.id) ?? 0)
 }

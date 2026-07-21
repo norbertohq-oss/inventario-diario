@@ -20,6 +20,8 @@ import type {
   TipArea,
   TipConfig,
   TipParticipant,
+  TipShift,
+  TipStaffMember,
   UnitMeasure,
 } from '../types/domain'
 
@@ -54,7 +56,7 @@ function deviceLabel() {
 }
 
 export function useBarStore() {
-  const [state, setState] = useState<StoreState>({ products: [], staff: [], shifts: [], sales: [], audit: [], tipConfig: defaultTipConfig, tipPools: [] })
+  const [state, setState] = useState<StoreState>({ products: [], staff: [], shifts: [], sales: [], audit: [], tipConfig: defaultTipConfig, tipStaff: [], tipPools: [] })
   const [session, setSession] = useState<Session | null>(null)
   const [view, setView] = useState<AppView>('dashboard')
   const [loading, setLoading] = useState(true)
@@ -71,7 +73,7 @@ export function useBarStore() {
 
       const [staff, products] = await Promise.all([createDefaultStaff(), loadBundledProducts()])
       if (!mounted) return
-      setState({ products, staff, shifts: [], sales: [], audit: [], tipConfig: defaultTipConfig, tipPools: [] })
+      setState({ products, staff, shifts: [], sales: [], audit: [], tipConfig: defaultTipConfig, tipStaff: [], tipPools: [] })
       setLoading(false)
     }
 
@@ -275,15 +277,34 @@ export function useBarStore() {
     return true
   }, [session?.user.rol])
 
-  const saveTipPool = useCallback((input: { id?: string; fecha: string; turno: string; totalPesos: number; totalDolares: number; participants: TipParticipant[] }) => {
+  const createTipStaff = useCallback((input: { nombre: string; area: TipArea }) => {
+    if (session?.user.rol !== 'gerente' || !input.nombre.trim()) return false
+    const duplicate = state.tipStaff.some((person) => person.activo && person.area === input.area && person.nombre.trim().toLocaleLowerCase('es-MX') === input.nombre.trim().toLocaleLowerCase('es-MX'))
+    if (duplicate) return false
+    const now = new Date().toISOString()
+    const person: TipStaffMember = { id: createId('tip_staff'), nombre: input.nombre.trim(), area: input.area, activo: true, createdAt: now, updatedAt: now }
+    setState((current) => ({ ...current, tipStaff: [...current.tipStaff, person] }))
+    return true
+  }, [session?.user.rol, state.tipStaff])
+
+  const toggleTipStaff = useCallback((personId: string) => {
+    if (session?.user.rol !== 'gerente') return false
+    setState((current) => ({
+      ...current,
+      tipStaff: current.tipStaff.map((person) => person.id === personId ? { ...person, activo: !person.activo, updatedAt: new Date().toISOString() } : person),
+    }))
+    return true
+  }, [session?.user.rol])
+
+  const saveTipPool = useCallback((input: { id?: string; fecha: string; turno: TipShift; totalPesos: number; totalDolares: number; participants: TipParticipant[] }) => {
     if (!session || !['gerente', 'capitan'].includes(session.user.rol)) return { ok: false, message: 'No tienes permiso para guardar este prorrateo.' }
-    if (!input.fecha || !input.turno.trim() || !Number.isFinite(input.totalPesos) || !Number.isFinite(input.totalDolares) || input.totalPesos < 0 || input.totalDolares < 0 || (input.totalPesos === 0 && input.totalDolares === 0)) return { ok: false, message: 'Captura fecha, turno y propinas en pesos, dolares o ambas monedas.' }
+    if (!input.fecha || !['Matutino', 'Vespertino'].includes(input.turno) || !Number.isFinite(input.totalPesos) || !Number.isFinite(input.totalDolares) || input.totalPesos < 0 || input.totalDolares < 0 || (input.totalPesos === 0 && input.totalDolares === 0)) return { ok: false, message: 'Captura fecha, turno y propinas en pesos, dolares o ambas monedas.' }
     if (Math.abs(percentageTotal(state.tipConfig) - 100) > 0.001) return { ok: false, message: 'Los porcentajes deben sumar exactamente 100%.' }
-    if (input.participants.length === 0 || input.participants.some((person) => !person.nombre.trim() || person.horas <= 0 || person.factor <= 0)) {
-      return { ok: false, message: 'Agrega participantes con nombre, horas y factor validos.' }
+    if (input.participants.length === 0 || input.participants.some((person) => !person.nombre.trim() || person.horas <= 0)) {
+      return { ok: false, message: 'Selecciona al personal del turno y captura horas validas.' }
     }
     const fundedAreas = (Object.entries(state.tipConfig) as Array<[TipArea, number]>).filter(([, percentage]) => percentage > 0).map(([area]) => area)
-    const representedAreas = new Set<TipArea>(input.participants.map((person) => person.puesto === 'mesero' || person.puesto === 'capitan' ? 'meseros_capitanes' : person.puesto))
+    const representedAreas = new Set<TipArea>(input.participants.map((person) => person.area))
     const missingArea = fundedAreas.find((area) => !representedAreas.has(area))
     if (missingArea) return { ok: false, message: 'Cada area con porcentaje mayor a 0% debe tener al menos un participante.' }
 
@@ -292,7 +313,7 @@ export function useBarStore() {
     const pool = {
       id: input.id ?? createId('tips'),
       fecha: input.fecha,
-      turno: input.turno.trim(),
+      turno: input.turno,
       totalPesos: input.totalPesos,
       totalDolares: input.totalDolares,
       config: { ...state.tipConfig },
@@ -363,6 +384,8 @@ export function useBarStore() {
     createStaff,
     toggleStaff,
     updateTipConfig,
+    createTipStaff,
+    toggleTipStaff,
     saveTipPool,
     exportDay,
     exportMonth,
