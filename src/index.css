@@ -58,3 +58,64 @@ button {
   outline: 3px solid color-mix(in srgb, var(--brand-green) 65%, white);
   outline-offset: 2px;
 }
+
+.print-only {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: auto;
+    margin: 12mm;
+  }
+
+  body {
+    min-width: 0;
+    background: white;
+  }
+
+  header,
+  nav,
+  .no-print,
+  .tips-view > div:first-child {
+    display: none !important;
+  }
+
+  main,
+  main > section {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .print-only {
+    display: block;
+  }
+
+  .tip-print-area {
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+  }
+
+  .tip-print-area .overflow-x-auto {
+    overflow: visible;
+  }
+
+  .tip-print-area table {
+    min-width: 0;
+    font-size: 10pt;
+  }
+
+  .tip-print-area tr {
+    break-inside: avoid;
+  }
+
+  .tip-print-area th,
+  .tip-print-area td {
+    padding: 5px;
+    color: black;
+  }
+}

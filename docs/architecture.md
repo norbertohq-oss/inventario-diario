@@ -74,7 +74,7 @@ Politicas propuestas:
 - `HistoryView`: consulta dias pasados, exporta Excel diario/mensual y permite cierre mensual al gerente.
 - `ProductsView`: busqueda e importacion Excel.
 - `StaffManager`: alta/activacion de usuarios por gerente.
-- `TipsView`: configuracion administrativa y prorrateo por turno mediante horas x factor.
+- `TipsView`: configuracion administrativa, guia operativa, prorrateo por turno mediante horas x factor e impresion nativa compatible con impresoras configuradas en la tablet.
 
 ## Hooks
 

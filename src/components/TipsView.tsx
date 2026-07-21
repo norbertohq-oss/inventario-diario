@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Plus, Save, Trash2 } from 'lucide-react'
+import { CircleHelp, Plus, Printer, Save, Trash2 } from 'lucide-react'
 import type { BarStore } from '../hooks/useBarStore'
 import { createId } from '../services/ids'
 import { areaForPosition, calculateTipAllocations, percentageTotal, tipAreaLabels, tipPositionLabels } from '../services/tipCalculations'
@@ -33,6 +33,11 @@ export function TipsView({ store }: { store: BarStore }) {
   const [message, setMessage] = useState('')
   const allocations = useMemo(() => calculateTipAllocations(totalPesos, totalDolares, store.tipConfig, participants), [participants, store.tipConfig, totalDolares, totalPesos])
   const configTotal = percentageTotal(config)
+  const representedAreas = new Set(participants.map((person) => areaForPosition(person.puesto)))
+  const canPrint = (totalPesos > 0 || totalDolares > 0)
+    && participants.length > 0
+    && participants.every((person) => person.nombre.trim() && person.horas > 0 && person.factor > 0)
+    && areas.every((area) => store.tipConfig[area] === 0 || representedAreas.has(area))
 
   function updateParticipant(id: string, patch: Partial<TipParticipant>) {
     setParticipants((current) => current.map((person) => {
@@ -57,10 +62,26 @@ export function TipsView({ store }: { store: BarStore }) {
   }
 
   return (
-    <div>
+    <div className="tips-view">
       <SectionTitle title="Prorrateo de propinas" subtitle="Distribucion auditable por turno, horas efectivamente trabajadas y factor del puesto." />
 
-      <Panel className="mb-4">
+      <Panel className="no-print mb-4 border-l-4 border-l-[var(--brand-blue)]">
+        <div className="flex items-start gap-3">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded bg-[#e4f6fb] text-[var(--brand-blue-dark)]"><CircleHelp size={22} /></span>
+          <div>
+            <h3 className="text-lg font-black">Como utilizar el prorrateo</h3>
+            <ol className="mt-2 grid gap-2 text-sm font-medium text-[var(--brand-muted)] sm:grid-cols-2">
+              <li><strong className="text-[var(--brand-ink)]">1. Captura el turno.</strong> Ingresa la fecha y el total recibido en pesos, dolares o ambas monedas.</li>
+              <li><strong className="text-[var(--brand-ink)]">2. Agrega al personal.</strong> Registra nombre, puesto y horas efectivamente trabajadas.</li>
+              <li><strong className="text-[var(--brand-ink)]">3. Revisa los factores.</strong> Las unidades se calculan como horas x factor del puesto.</li>
+              <li><strong className="text-[var(--brand-ink)]">4. Confirma y guarda.</strong> Revisa que los totales coincidan; despues guarda o imprime el formato.</li>
+            </ol>
+            <p className="mt-3 rounded bg-[var(--brand-surface-soft)] p-2 text-sm font-bold text-[var(--brand-blue-dark)]">Los pesos y dolares se distribuyen por separado. La aplicacion no realiza conversion de moneda.</p>
+          </div>
+        </div>
+      </Panel>
+
+      <Panel className="no-print mb-4">
         <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
           <div>
             <h3 className="text-lg font-black">Porcentajes por area</h3>
@@ -102,7 +123,7 @@ export function TipsView({ store }: { store: BarStore }) {
         )}
       </Panel>
 
-      <Panel className="mb-4">
+      <Panel className="no-print mb-4">
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <label className="grid gap-1 font-bold">Fecha<input type="date" value={fecha} onChange={(event) => setFecha(event.target.value)} className="brand-focus h-12 rounded border border-[var(--brand-line)] px-3" /></label>
           <label className="grid gap-1 font-bold">Turno<input value={turno} onChange={(event) => setTurno(event.target.value)} className="brand-focus h-12 rounded border border-[var(--brand-line)] px-3" /></label>
@@ -111,7 +132,7 @@ export function TipsView({ store }: { store: BarStore }) {
         </div>
       </Panel>
 
-      <Panel className="mb-4">
+      <Panel className="no-print mb-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div><h3 className="text-lg font-black">Personal del turno</h3><p className="text-sm text-[var(--brand-muted)]">Unidades = horas trabajadas x factor.</p></div>
           <button type="button" onClick={() => setParticipants((current) => [...current, newParticipant()])} className="inline-flex items-center gap-2 rounded bg-[var(--brand-green)] px-4 py-3 font-black text-white"><Plus size={18} /> Agregar persona</button>
@@ -129,8 +150,35 @@ export function TipsView({ store }: { store: BarStore }) {
         </div>
       </Panel>
 
-      <Panel className="mb-4">
-        <h3 className="mb-3 text-lg font-black">Resultado del prorrateo</h3>
+      <Panel className="tip-print-area mb-4">
+        <div className="print-only mb-4 border-b-2 border-black pb-3">
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <p className="text-sm font-bold uppercase">Bajamar Ocean Front Resort · Bar La Trampa</p>
+              <h1 className="text-2xl font-black">Prorrateo de propinas del turno</h1>
+            </div>
+            <img src="/bajamar-logo.png" alt="Bajamar Ocean Front" className="h-14 w-32 object-contain" />
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
+            <p><strong>Fecha:</strong> {fecha}</p>
+            <p><strong>Turno:</strong> {turno}</p>
+            <p><strong>Total MXN:</strong> {pesos.format(totalPesos)}</p>
+            <p><strong>Total USD:</strong> {dollars.format(totalDolares)}</p>
+          </div>
+          <p className="mt-2 text-xs font-bold">Porcentajes: Cocina {store.tipConfig.cocina}% · Caja {store.tipConfig.caja}% · Areas publicas {store.tipConfig.areas_publicas}% · Meseros y capitanes {store.tipConfig.meseros_capitanes}%</p>
+          <p className="mt-2 text-xs">Metodo: primero se asigna la bolsa por area y despues se reparte entre sus integrantes de acuerdo con horas trabajadas x factor. MXN y USD se distribuyen por separado.</p>
+        </div>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <h3 className="text-lg font-black">Resultado del prorrateo</h3>
+          <button
+            type="button"
+            disabled={!canPrint}
+            onClick={() => window.print()}
+            className="no-print inline-flex items-center gap-2 rounded border border-[var(--brand-blue)] px-4 py-3 font-black text-[var(--brand-blue-dark)] disabled:cursor-not-allowed disabled:opacity-45"
+          >
+            <Printer size={19} /> Imprimir prorrateo
+          </button>
+        </div>
         {allocations.length === 0 ? <EmptyState>Captura el total y el personal para ver el reparto.</EmptyState> : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[650px] border-collapse text-left">
@@ -140,11 +188,15 @@ export function TipsView({ store }: { store: BarStore }) {
             </table>
           </div>
         )}
-        <button type="button" onClick={() => { const result = store.saveTipPool({ id: editingId, fecha, turno, totalPesos, totalDolares, participants }); setMessage(result.message); if (result.ok) setEditingId(result.poolId) }} className="mt-4 inline-flex items-center gap-2 rounded bg-[var(--brand-blue)] px-4 py-3 font-black text-white"><Save size={18} /> {editingId ? 'Actualizar prorrateo' : 'Guardar prorrateo'}</button>
-        {message && <p role="status" className="mt-3 rounded bg-[#e4f6fb] p-3 font-bold text-[var(--brand-blue-dark)]">{message}</p>}
+        <div className="print-only mt-12 grid grid-cols-2 gap-12 text-center text-sm">
+          <div className="border-t border-black pt-2">Elaboro / entrego</div>
+          <div className="border-t border-black pt-2">Reviso / autorizo</div>
+        </div>
+        <button type="button" onClick={() => { const result = store.saveTipPool({ id: editingId, fecha, turno, totalPesos, totalDolares, participants }); setMessage(result.message); if (result.ok) setEditingId(result.poolId) }} className="no-print mt-4 inline-flex items-center gap-2 rounded bg-[var(--brand-blue)] px-4 py-3 font-black text-white"><Save size={18} /> {editingId ? 'Actualizar prorrateo' : 'Guardar prorrateo'}</button>
+        {message && <p role="status" className="no-print mt-3 rounded bg-[#e4f6fb] p-3 font-bold text-[var(--brand-blue-dark)]">{message}</p>}
       </Panel>
 
-      <div>
+      <div className="no-print">
         <h3 className="mb-3 text-lg font-black">Historial de turnos</h3>
         {store.tipPools.length === 0 ? <EmptyState>Aun no hay prorrateos guardados.</EmptyState> : <div className="grid gap-2">{store.tipPools.map((pool) => <button key={pool.id} type="button" onClick={() => loadPool(pool.id)} className="grid gap-1 rounded border border-[var(--brand-line)] bg-white p-3 text-left shadow-sm sm:grid-cols-[1fr_auto] sm:items-center"><span><span className="block font-black">{pool.fecha} · {pool.turno}</span><span className="text-sm text-[var(--brand-muted)]">{pool.participants.length} colaboradores · Actualizado {new Date(pool.updatedAt).toLocaleString('es-MX')}</span></span><span className="text-right"><span className="block text-xl font-black text-[var(--brand-green-dark)]">{pesos.format(pool.totalPesos)}</span><span className="block text-lg font-black text-[var(--brand-blue-dark)]">{dollars.format(pool.totalDolares)}</span></span></button>)}</div>}
       </div>
