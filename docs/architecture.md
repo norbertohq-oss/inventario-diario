@@ -27,6 +27,7 @@ La app actual usa `localStorage` para poder probarse sin credenciales. La capa `
 - `inventory_adjustments`: ajustes autorizados por gerente para Fase 2.
 - `monthly_closures` (Fase Supabase): registro de meses exportados/cerrados por gerente.
 - `tip_distribution_settings`: porcentajes vigentes por area; solo el gerente puede modificarlos y siempre deben sumar 100%.
+- Caja y Areas Publicas mantienen porcentajes iguales; la configuracion inicial es 20% Cocina, 5% Caja, 5% Areas Publicas y 70% Meseros/Capitanes.
 - `tip_staff_members`: catalogo permanente del personal que participa en propinas, separado de los usuarios con acceso y PIN.
 - `tip_pools` y `tip_pool_participants`: prorrateos matutinos o vespertinos en MXN y USD, sin conversion forzada, con fotografia de porcentajes, horas y montos individuales.
 

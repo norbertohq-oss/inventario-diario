@@ -5,8 +5,16 @@ const key = 'la-trampa-inventory-v2'
 export const defaultTipConfig: TipConfig = {
   cocina: 20,
   caja: 5,
-  areas_publicas: 0,
-  meseros_capitanes: 75,
+  areas_publicas: 5,
+  meseros_capitanes: 70,
+}
+
+function normalizeTipConfig(config: TipConfig | undefined): TipConfig {
+  if (!config) return defaultTipConfig
+  if (config.caja === config.areas_publicas) return config
+  const meserosCapitanes = 100 - config.cocina - (config.caja * 2)
+  if (meserosCapitanes < 0) return defaultTipConfig
+  return { ...config, areas_publicas: config.caja, meseros_capitanes: meserosCapitanes }
 }
 
 type LegacyParticipant = Omit<TipParticipant, 'area'> & { area?: TipArea; puesto?: string; factor?: number }
@@ -69,7 +77,7 @@ export function readStore(): StoreState | null {
       shifts: saved.shifts ?? [],
       sales: saved.sales ?? [],
       audit: saved.audit ?? [],
-      tipConfig: saved.tipConfig ?? defaultTipConfig,
+      tipConfig: normalizeTipConfig(saved.tipConfig),
       tipStaff: [...rosterByKey.values()],
       tipPools,
     }

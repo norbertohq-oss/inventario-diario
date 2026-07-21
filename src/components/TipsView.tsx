@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { CircleHelp, Printer, Save, UserCheck, UserPlus, UserX } from 'lucide-react'
+import { CircleHelp, Printer, Save, Trash2, UserCheck, UserPlus, UserX } from 'lucide-react'
 import type { BarStore } from '../hooks/useBarStore'
 import { calculateTipAllocations, percentageTotal, tipAreaLabels } from '../services/tipCalculations'
 import type { TipArea, TipConfig, TipParticipant, TipShift } from '../types/domain'
@@ -37,6 +37,15 @@ export function TipsView({ store }: { store: BarStore }) {
     }
     const person = activeTipStaff.find((item) => item.id === personId)
     if (person) setParticipants((current) => [...current, { id: person.id, nombre: person.nombre, area: person.area, horas: 8 }])
+  }
+
+  function updatePercentage(area: TipArea, value: number) {
+    setConfig((current) => {
+      if (area === 'caja' || area === 'areas_publicas') {
+        return { ...current, caja: value, areas_publicas: value }
+      }
+      return { ...current, [area]: value }
+    })
   }
 
   function updateHours(personId: string, horas: number) {
@@ -96,7 +105,7 @@ export function TipsView({ store }: { store: BarStore }) {
             <label className="grid gap-1 font-bold">Rubro<select name="area" className="brand-focus h-12 rounded border border-[var(--brand-line)] px-3">{areas.map((area) => <option key={area} value={area}>{tipAreaLabels[area]}</option>)}</select></label>
             <button type="submit" className="inline-flex items-center justify-center gap-2 self-end rounded bg-[var(--brand-green)] px-4 py-3 font-black text-white"><UserPlus size={19} /> Registrar</button>
           </form>
-          {store.tipStaff.length > 0 && <div className="mt-4 grid gap-2 sm:grid-cols-2">{store.tipStaff.map((person) => <div key={person.id} className="flex items-center justify-between gap-3 rounded border border-[var(--brand-line)] p-3"><span><span className="block font-black">{person.nombre}</span><span className="text-sm text-[var(--brand-muted)]">{tipAreaLabels[person.area]}</span></span><button type="button" onClick={() => store.toggleTipStaff(person.id)} className={`inline-flex items-center gap-2 rounded px-3 py-2 font-bold ${person.activo ? 'bg-[#e4f9ed] text-[var(--brand-green-dark)]' : 'bg-[#e6eef2] text-[var(--brand-muted)]'}`}>{person.activo ? <UserCheck size={17} /> : <UserX size={17} />}{person.activo ? 'Activo' : 'Inactivo'}</button></div>)}</div>}
+          {store.tipStaff.length > 0 && <div className="mt-4 grid gap-2 sm:grid-cols-2">{store.tipStaff.map((person) => <div key={person.id} className="flex items-center justify-between gap-3 rounded border border-[var(--brand-line)] p-3"><span><span className="block font-black">{person.nombre}</span><span className="text-sm text-[var(--brand-muted)]">{tipAreaLabels[person.area]}</span></span><span className="flex items-center gap-2"><button type="button" onClick={() => store.toggleTipStaff(person.id)} className={`inline-flex items-center gap-2 rounded px-3 py-2 font-bold ${person.activo ? 'bg-[#e4f9ed] text-[var(--brand-green-dark)]' : 'bg-[#e6eef2] text-[var(--brand-muted)]'}`}>{person.activo ? <UserCheck size={17} /> : <UserX size={17} />}{person.activo ? 'Activo' : 'Inactivo'}</button><button type="button" aria-label={`Eliminar a ${person.nombre}`} onClick={() => { if (window.confirm(`¿Eliminar a ${person.nombre} del catalogo? Sus prorrateos anteriores se conservaran.`)) { store.deleteTipStaff(person.id); setParticipants((current) => current.filter((item) => item.id !== person.id)); setMessage('Colaborador eliminado del catalogo.') } }} className="grid h-10 w-10 place-items-center rounded border border-[#efb8bc] text-[var(--brand-danger)]"><Trash2 size={18} /></button></span></div>)}</div>}
         </Panel>
       )}
 
@@ -105,7 +114,7 @@ export function TipsView({ store }: { store: BarStore }) {
           <div><h3 className="text-lg font-black">Porcentajes por rubro</h3><p className="text-sm font-medium text-[var(--brand-muted)]">Solo el gerente puede modificar esta configuracion.</p></div>
           <span className={`rounded px-3 py-2 font-black ${Math.abs(configTotal - 100) < 0.001 ? 'bg-[#e4f9ed] text-[var(--brand-green-dark)]' : 'bg-[#fde7e8] text-[var(--brand-danger)]'}`}>Total: {configTotal.toFixed(2)}%</span>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{areas.map((area) => <label key={area} className="grid gap-1 font-bold">{tipAreaLabels[area]}<div className="flex items-center rounded border border-[var(--brand-line)] bg-[var(--brand-surface-soft)] pr-3"><input type="number" min="0" max="100" step="0.01" disabled={!isManager} value={config[area]} onChange={(event) => setConfig((current) => ({ ...current, [area]: Number(event.target.value) }))} className="brand-focus h-12 min-w-0 flex-1 rounded bg-transparent px-3 font-black disabled:text-[var(--brand-muted)]" /><span className="font-black">%</span></div></label>)}</div>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{areas.map((area) => <label key={area} className="grid gap-1 font-bold">{tipAreaLabels[area]}{area === 'areas_publicas' && <span className="text-xs font-medium text-[var(--brand-blue-dark)]">Siempre igual a Caja</span>}<div className="flex items-center rounded border border-[var(--brand-line)] bg-[var(--brand-surface-soft)] pr-3"><input type="number" min="0" max="100" step="0.01" disabled={!isManager || area === 'areas_publicas'} value={config[area]} onChange={(event) => updatePercentage(area, Number(event.target.value))} className="brand-focus h-12 min-w-0 flex-1 rounded bg-transparent px-3 font-black disabled:text-[var(--brand-muted)]" /><span className="font-black">%</span></div></label>)}</div>
         {isManager && <button type="button" disabled={Math.abs(configTotal - 100) > 0.001} onClick={() => setMessage(store.updateTipConfig(config) ? 'Porcentajes actualizados.' : 'No fue posible guardar: verifica que sumen 100%.')} className="mt-3 inline-flex items-center gap-2 rounded bg-[var(--brand-blue)] px-4 py-3 font-black text-white disabled:cursor-not-allowed disabled:opacity-45"><Save size={18} /> Guardar porcentajes</button>}
       </Panel>
 

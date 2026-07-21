@@ -272,6 +272,7 @@ export function useBarStore() {
 
   const updateTipConfig = useCallback((config: TipConfig) => {
     if (session?.user.rol !== 'gerente' || Math.abs(percentageTotal(config) - 100) > 0.001) return false
+    if (config.caja !== config.areas_publicas) return false
     if (Object.values(config).some((value) => !Number.isFinite(value) || value < 0 || value > 100)) return false
     setState((current) => ({ ...current, tipConfig: config }))
     return true
@@ -293,6 +294,12 @@ export function useBarStore() {
       ...current,
       tipStaff: current.tipStaff.map((person) => person.id === personId ? { ...person, activo: !person.activo, updatedAt: new Date().toISOString() } : person),
     }))
+    return true
+  }, [session?.user.rol])
+
+  const deleteTipStaff = useCallback((personId: string) => {
+    if (session?.user.rol !== 'gerente') return false
+    setState((current) => ({ ...current, tipStaff: current.tipStaff.filter((person) => person.id !== personId) }))
     return true
   }, [session?.user.rol])
 
@@ -386,6 +393,7 @@ export function useBarStore() {
     updateTipConfig,
     createTipStaff,
     toggleTipStaff,
+    deleteTipStaff,
     saveTipPool,
     exportDay,
     exportMonth,
