@@ -1,4 +1,4 @@
-import { AlertTriangle, BarChart3, ClipboardCheck, History, Package, ScanLine, ShoppingCart, Users } from 'lucide-react'
+import { AlertTriangle, BarChart3, ClipboardCheck, Coins, History, Package, ScanLine, ShoppingCart, Users } from 'lucide-react'
 import { AccessScreen } from './components/AccessScreen'
 import { Dashboard } from './components/Dashboard'
 import { InventoryCapture } from './components/InventoryCapture'
@@ -8,6 +8,7 @@ import { ReconciliationView } from './components/ReconciliationView'
 import { SalesCapture } from './components/SalesCapture'
 import { StaffManager } from './components/StaffManager'
 import { SuggestedOrder } from './components/SuggestedOrder'
+import { TipsView } from './components/TipsView'
 import { useBarStore } from './hooks/useBarStore'
 import type { AppView, Role } from './types/domain'
 
@@ -20,6 +21,7 @@ const views: Array<{ id: AppView; label: string; icon: typeof BarChart3; roles: 
   { id: 'order', label: 'Pedido', icon: ShoppingCart, roles: ['gerente', 'capitan', 'bartender'] },
   { id: 'history', label: 'Historial', icon: History, roles: ['gerente', 'capitan'] },
   { id: 'products', label: 'Productos', icon: Package, roles: ['gerente', 'capitan'] },
+  { id: 'tips', label: 'Propinas', icon: Coins, roles: ['gerente', 'capitan'] },
   { id: 'staff', label: 'Usuarios', icon: Users, roles: ['gerente'] },
 ]
 
@@ -87,6 +89,7 @@ function App() {
           {store.view === 'order' && <SuggestedOrder store={store} />}
           {store.view === 'history' && <HistoryView store={store} />}
           {store.view === 'products' && <ProductsView store={store} />}
+          {store.view === 'tips' && <TipsView store={store} />}
           {store.view === 'staff' && <StaffManager store={store} />}
         </section>
       </main>

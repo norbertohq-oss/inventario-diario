@@ -26,6 +26,8 @@ La app actual usa `localStorage` para poder probarse sin credenciales. La capa `
 - `sales_entries`: ventas manuales o importadas por CSV; lista para fuente futura `lightspeed`.
 - `inventory_adjustments`: ajustes autorizados por gerente para Fase 2.
 - `monthly_closures` (Fase Supabase): registro de meses exportados/cerrados por gerente.
+- `tip_distribution_settings`: porcentajes vigentes por area; solo el gerente puede modificarlos y siempre deben sumar 100%.
+- `tip_pools` y `tip_pool_participants`: prorrateos por turno en MXN y USD, sin conversion forzada, con fotografia de porcentajes, horas, factor, unidades y montos individuales.
 
 ## Relaciones
 
@@ -72,6 +74,7 @@ Politicas propuestas:
 - `HistoryView`: consulta dias pasados, exporta Excel diario/mensual y permite cierre mensual al gerente.
 - `ProductsView`: busqueda e importacion Excel.
 - `StaffManager`: alta/activacion de usuarios por gerente.
+- `TipsView`: configuracion administrativa y prorrateo por turno mediante horas x factor.
 
 ## Hooks
 

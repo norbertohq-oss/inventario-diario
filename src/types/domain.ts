@@ -1,5 +1,5 @@
 export type Role = 'gerente' | 'capitan' | 'bartender'
-export type AppView = 'dashboard' | 'initial' | 'sales' | 'final' | 'reconciliation' | 'order' | 'history' | 'products' | 'staff'
+export type AppView = 'dashboard' | 'initial' | 'sales' | 'final' | 'reconciliation' | 'order' | 'history' | 'products' | 'tips' | 'staff'
 export type ShiftName = 'Dia completo'
 export type UnitMeasure = 'botella' | 'pieza' | 'paquete' | 'litro' | 'otro'
 
@@ -71,6 +71,40 @@ export type AuditEvent = {
   failedAttempts: number
 }
 
+export type TipArea = 'cocina' | 'caja' | 'areas_publicas' | 'meseros_capitanes'
+export type TipPosition = 'cocina' | 'caja' | 'areas_publicas' | 'mesero' | 'capitan'
+
+export type TipConfig = Record<TipArea, number>
+
+export type TipParticipant = {
+  id: string
+  nombre: string
+  puesto: TipPosition
+  horas: number
+  factor: number
+}
+
+export type TipAllocation = TipParticipant & {
+  area: TipArea
+  unidades: number
+  montoPesos: number
+  montoDolares: number
+}
+
+export type TipPool = {
+  id: string
+  fecha: string
+  turno: string
+  totalPesos: number
+  totalDolares: number
+  config: TipConfig
+  participants: TipParticipant[]
+  allocations: TipAllocation[]
+  createdBy: string
+  createdAt: string
+  updatedAt: string
+}
+
 export type Session = {
   user: StaffUser
   startedAt: string
@@ -92,4 +126,6 @@ export type StoreState = {
   shifts: InventoryShift[]
   sales: SaleEntry[]
   audit: AuditEvent[]
+  tipConfig: TipConfig
+  tipPools: TipPool[]
 }
