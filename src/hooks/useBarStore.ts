@@ -6,7 +6,7 @@ import { loadBundledProducts, parseInventoryWorkbook } from '../services/excelIm
 import { createId } from '../services/ids'
 import { createSalt, hashPin, isValidPin, verifyPin } from '../services/pin'
 import { defaultTipConfig, readStore, writeStore } from '../services/storage'
-import { calculateTipAllocations, percentageTotal } from '../services/tipCalculations'
+import { calculateTipAllocations, percentageTotal, tipAreasForShift } from '../services/tipCalculations'
 import type {
   AppView,
   AuditEvent,
@@ -310,7 +310,10 @@ export function useBarStore() {
     if (input.participants.length === 0 || input.participants.some((person) => !person.nombre.trim() || person.horas <= 0)) {
       return { ok: false, message: 'Selecciona al personal del turno y captura horas validas.' }
     }
-    const fundedAreas = (Object.entries(state.tipConfig) as Array<[TipArea, number]>).filter(([, percentage]) => percentage > 0).map(([area]) => area)
+    const shiftAreas = tipAreasForShift(input.turno)
+    const invalidParticipant = input.participants.find((person) => !shiftAreas.includes(person.area))
+    if (invalidParticipant) return { ok: false, message: 'El personal seleccionado no corresponde al turno capturado.' }
+    const fundedAreas = (Object.entries(state.tipConfig) as Array<[TipArea, number]>).filter(([area, percentage]) => shiftAreas.includes(area) && percentage > 0).map(([area]) => area)
     const representedAreas = new Set<TipArea>(input.participants.map((person) => person.area))
     const missingArea = fundedAreas.find((area) => !representedAreas.has(area))
     if (missingArea) return { ok: false, message: 'Cada area con porcentaje mayor a 0% debe tener al menos un participante.' }
@@ -325,7 +328,7 @@ export function useBarStore() {
       totalDolares: input.totalDolares,
       config: { ...state.tipConfig },
       participants: input.participants,
-      allocations: calculateTipAllocations(input.totalPesos, input.totalDolares, state.tipConfig, input.participants),
+      allocations: calculateTipAllocations(input.totalPesos, input.totalDolares, state.tipConfig, input.participants, input.turno),
       createdBy: existing?.createdBy ?? session.user.id,
       createdAt: existing?.createdAt ?? now,
       updatedAt: now,

@@ -1,4 +1,4 @@
-import type { TipAllocation, TipArea, TipConfig, TipParticipant } from '../types/domain'
+import type { TipAllocation, TipArea, TipConfig, TipParticipant, TipShift } from '../types/domain'
 
 export const tipAreaLabels: Record<TipArea, string> = {
   cocina: 'Cocina',
@@ -11,21 +11,29 @@ export function percentageTotal(config: TipConfig) {
   return Object.values(config).reduce((sum, value) => sum + value, 0)
 }
 
-export function calculateTipAllocations(totalPesos: number, totalDolares: number, config: TipConfig, participants: TipParticipant[]): TipAllocation[] {
-  const pesosByParticipant = calculateCurrency(totalPesos, config, participants)
-  const dollarsByParticipant = calculateCurrency(totalDolares, config, participants)
+export function tipAreasForShift(turno: TipShift): TipArea[] {
+  return turno === 'Vespertino'
+    ? ['cocina', 'caja', 'meseros_capitanes']
+    : ['cocina', 'caja', 'areas_publicas', 'meseros_capitanes']
+}
 
-  return participants.map((person, index) => ({
+export function calculateTipAllocations(totalPesos: number, totalDolares: number, config: TipConfig, participants: TipParticipant[], turno: TipShift = 'Matutino'): TipAllocation[] {
+  const shiftAreas = tipAreasForShift(turno)
+  const eligibleParticipants = participants.filter((person) => shiftAreas.includes(person.area))
+  const pesosByParticipant = calculateCurrency(totalPesos, config, eligibleParticipants, shiftAreas)
+  const dollarsByParticipant = calculateCurrency(totalDolares, config, eligibleParticipants, shiftAreas)
+
+  return eligibleParticipants.map((person, index) => ({
     ...person,
     montoPesos: pesosByParticipant[index],
     montoDolares: dollarsByParticipant[index],
   }))
 }
 
-function calculateCurrency(total: number, config: TipConfig, participants: TipParticipant[]) {
+function calculateCurrency(total: number, config: TipConfig, participants: TipParticipant[], areas: TipArea[]) {
   const totalCents = Math.round(total * 100)
-  const areas = Object.keys(config) as TipArea[]
-  const exactAreaCents = areas.map((area) => ({ area, exact: (totalCents * config[area]) / 100 }))
+  const activePercentageTotal = areas.reduce((sum, area) => sum + config[area], 0)
+  const exactAreaCents = areas.map((area) => ({ area, exact: activePercentageTotal > 0 ? (totalCents * config[area]) / activePercentageTotal : 0 }))
   const areaCents = allocateCents(totalCents, exactAreaCents.map((item) => item.exact))
 
   const amounts = new Map<string, number>()

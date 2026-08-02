@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { CircleHelp, Printer, Save, Trash2, UserCheck, UserPlus, UserX } from 'lucide-react'
 import type { BarStore } from '../hooks/useBarStore'
-import { calculateTipAllocations, percentageTotal, tipAreaLabels } from '../services/tipCalculations'
+import { calculateTipAllocations, percentageTotal, tipAreaLabels, tipAreasForShift } from '../services/tipCalculations'
 import type { TipArea, TipConfig, TipParticipant, TipShift } from '../types/domain'
 import { EmptyState, Panel, SectionTitle } from './ui'
 
@@ -21,13 +21,15 @@ export function TipsView({ store }: { store: BarStore }) {
   const [editingId, setEditingId] = useState<string>()
   const [message, setMessage] = useState('')
   const activeTipStaff = store.tipStaff.filter((person) => person.activo)
-  const allocations = useMemo(() => calculateTipAllocations(totalPesos, totalDolares, store.tipConfig, participants), [participants, store.tipConfig, totalDolares, totalPesos])
+  const shiftAreas = tipAreasForShift(turno)
+  const availableTipStaff = activeTipStaff.filter((person) => shiftAreas.includes(person.area))
+  const allocations = useMemo(() => calculateTipAllocations(totalPesos, totalDolares, store.tipConfig, participants, turno), [participants, store.tipConfig, totalDolares, totalPesos, turno])
   const configTotal = percentageTotal(config)
   const representedAreas = new Set(participants.map((person) => person.area))
   const canPrint = (totalPesos > 0 || totalDolares > 0)
     && participants.length > 0
     && participants.every((person) => person.nombre.trim() && person.horas > 0)
-    && areas.every((area) => store.tipConfig[area] === 0 || representedAreas.has(area))
+    && shiftAreas.every((area) => store.tipConfig[area] === 0 || representedAreas.has(area))
 
   function toggleParticipant(personId: string) {
     const selected = participants.some((person) => person.id === personId)
@@ -60,7 +62,8 @@ export function TipsView({ store }: { store: BarStore }) {
     setTurno(pool.turno)
     setTotalPesos(pool.totalPesos)
     setTotalDolares(pool.totalDolares)
-    setParticipants(pool.participants)
+    const poolAreas = tipAreasForShift(pool.turno)
+    setParticipants(pool.participants.filter((person) => poolAreas.includes(person.area)))
     setMessage('Prorrateo cargado para consulta o actualizacion.')
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
@@ -121,15 +124,15 @@ export function TipsView({ store }: { store: BarStore }) {
       <Panel className="no-print mb-4">
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <label className="grid gap-1 font-bold">Fecha<input type="date" value={fecha} onChange={(event) => setFecha(event.target.value)} className="brand-focus h-12 rounded border border-[var(--brand-line)] px-3" /></label>
-          <label className="grid gap-1 font-bold">Turno<select value={turno} onChange={(event) => setTurno(event.target.value as TipShift)} className="brand-focus h-12 rounded border border-[var(--brand-line)] px-3">{shifts.map((shift) => <option key={shift} value={shift}>{shift}</option>)}</select></label>
+          <label className="grid gap-1 font-bold">Turno<select value={turno} onChange={(event) => { const nextShift = event.target.value as TipShift; setTurno(nextShift); const nextAreas = tipAreasForShift(nextShift); setParticipants((current) => current.filter((person) => nextAreas.includes(person.area))) }} className="brand-focus h-12 rounded border border-[var(--brand-line)] px-3">{shifts.map((shift) => <option key={shift} value={shift}>{shift}</option>)}</select></label>
           <label className="grid gap-1 font-bold">Propinas en pesos (MXN)<input type="number" min="0" step="0.01" value={totalPesos || ''} onChange={(event) => setTotalPesos(Number(event.target.value))} placeholder="0.00" className="brand-focus h-12 rounded border border-[var(--brand-line)] px-3 text-lg font-black" /></label>
           <label className="grid gap-1 font-bold">Propinas en dolares (USD)<input type="number" min="0" step="0.01" value={totalDolares || ''} onChange={(event) => setTotalDolares(Number(event.target.value))} placeholder="0.00" className="brand-focus h-12 rounded border border-[var(--brand-line)] px-3 text-lg font-black" /></label>
         </div>
       </Panel>
 
       <Panel className="no-print mb-4">
-        <div className="mb-3"><h3 className="text-lg font-black">Personal presente</h3><p className="text-sm text-[var(--brand-muted)]">Marca unicamente a quienes trabajaron en este turno y confirma sus horas.</p></div>
-        {activeTipStaff.length === 0 ? <EmptyState>{isManager ? 'Registra primero al personal en el catalogo.' : 'El gerente debe registrar al personal antes de realizar el prorrateo.'}</EmptyState> : <div className="grid gap-2 sm:grid-cols-2">{activeTipStaff.map((person) => {
+        <div className="mb-3"><h3 className="text-lg font-black">Personal presente</h3><p className="text-sm text-[var(--brand-muted)]">Marca unicamente a quienes trabajaron en este turno y confirma sus horas.</p>{turno === 'Vespertino' && <p className="mt-1 text-sm font-bold text-[var(--brand-blue-dark)]">En el turno vespertino no se considera al mozo (Areas publicas); su porcentaje se distribuye proporcionalmente entre los rubros participantes.</p>}</div>
+        {availableTipStaff.length === 0 ? <EmptyState>{isManager ? 'Registra primero al personal que participa en este turno.' : 'El gerente debe registrar al personal antes de realizar el prorrateo.'}</EmptyState> : <div className="grid gap-2 sm:grid-cols-2">{availableTipStaff.map((person) => {
           const selected = participants.find((item) => item.id === person.id)
           return <div key={person.id} className={`grid grid-cols-[auto_1fr_auto] items-center gap-3 rounded border p-3 ${selected ? 'border-[var(--brand-green)] bg-[#f1fbf5]' : 'border-[var(--brand-line)]'}`}><input type="checkbox" checked={Boolean(selected)} onChange={() => toggleParticipant(person.id)} aria-label={`Seleccionar a ${person.nombre}`} className="h-6 w-6 accent-[var(--brand-green)]" /><button type="button" onClick={() => toggleParticipant(person.id)} className="text-left"><span className="block font-black">{person.nombre}</span><span className="text-sm text-[var(--brand-muted)]">{tipAreaLabels[person.area]}</span></button>{selected && <label className="grid gap-1 text-xs font-bold">Horas<input type="number" min="0.25" step="0.25" value={selected.horas} onChange={(event) => updateHours(person.id, Number(event.target.value))} className="brand-focus h-10 w-20 rounded border border-[var(--brand-line)] px-2 text-center font-black" /></label>}</div>
         })}</div>}
@@ -139,7 +142,7 @@ export function TipsView({ store }: { store: BarStore }) {
         <div className="print-only mb-4 border-b-2 border-black pb-3">
           <div className="flex items-center justify-between gap-4"><div><p className="text-sm font-bold uppercase">Bajamar Ocean Front Resort · Bar La Trampa</p><h1 className="text-2xl font-black">Prorrateo de propinas del turno</h1></div><img src="/bajamar-logo.png" alt="Bajamar Ocean Front" className="h-14 w-32 object-contain" /></div>
           <div className="mt-3 grid grid-cols-2 gap-2 text-sm"><p><strong>Fecha:</strong> {fecha}</p><p><strong>Turno:</strong> {turno}</p><p><strong>Total MXN:</strong> {pesos.format(totalPesos)}</p><p><strong>Total USD:</strong> {dollars.format(totalDolares)}</p></div>
-          <p className="mt-2 text-xs font-bold">Porcentajes: Cocina {store.tipConfig.cocina}% · Caja {store.tipConfig.caja}% · Areas publicas {store.tipConfig.areas_publicas}% · Meseros y capitanes {store.tipConfig.meseros_capitanes}%</p>
+          <p className="mt-2 text-xs font-bold">Porcentajes: Cocina {store.tipConfig.cocina}% · Caja {store.tipConfig.caja}% · Areas publicas {turno === 'Vespertino' ? 'No aplica' : `${store.tipConfig.areas_publicas}%`} · Meseros y capitanes {store.tipConfig.meseros_capitanes}%</p>
           <p className="mt-2 text-xs">Metodo: cada bolsa se reparte entre el personal presente del rubro, proporcionalmente a sus horas trabajadas. MXN y USD se distribuyen por separado.</p>
         </div>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3"><h3 className="text-lg font-black">Resultado del prorrateo</h3><button type="button" disabled={!canPrint} onClick={() => window.print()} className="no-print inline-flex items-center gap-2 rounded border border-[var(--brand-blue)] px-4 py-3 font-black text-[var(--brand-blue-dark)] disabled:cursor-not-allowed disabled:opacity-45"><Printer size={19} /> Imprimir prorrateo</button></div>
